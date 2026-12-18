@@ -5,7 +5,7 @@ from listenbrainz.db.donation import get_recent_donors, get_biggest_donors, are_
 from listenbrainz.db.user_setting import get_all_flairs
 from listenbrainz.webserver import db_conn, meb_conn
 from listenbrainz.webserver.decorators import crossdomain
-from listenbrainz.webserver.views.api_tools import _parse_int_arg
+from listenbrainz.webserver.views.api_tools import get_non_negative_param, get_positive_param
 
 donor_api_bp = Blueprint('donor_api_v1', __name__)
 
@@ -17,8 +17,8 @@ DEFAULT_DONOR_COUNT = 25
 @ratelimit()
 def recent_donors():
     """ Get a list of most recent MeB donors with flairs. """
-    count = _parse_int_arg("count", DEFAULT_DONOR_COUNT)
-    offset = _parse_int_arg("offset", 0)
+    count = get_positive_param("count", DEFAULT_DONOR_COUNT)
+    offset = get_non_negative_param("offset", 0)
 
     if not current_app.config["SQLALCHEMY_METABRAINZ_URI"]:
         return jsonify([])
@@ -32,8 +32,8 @@ def recent_donors():
 @ratelimit()
 def biggest_donors():
     """ Get a list of the biggest MeB donors with flairs. """
-    count = _parse_int_arg("count", DEFAULT_DONOR_COUNT)
-    offset = _parse_int_arg("offset", 0)
+    count = get_positive_param("count", DEFAULT_DONOR_COUNT)
+    offset = get_non_negative_param("offset", 0)
 
     if not current_app.config["SQLALCHEMY_METABRAINZ_URI"]:
         return jsonify([])
@@ -61,11 +61,11 @@ def all_flairs():
                 }
             }
     """
-    users_with_flair = get_all_flairs(db_conn)
-    eligible_donors = are_users_eligible_donors(meb_conn, [u.musicbrainz_row_id for u in users_with_flair])
-
     if not current_app.config["SQLALCHEMY_METABRAINZ_URI"]:
         return jsonify({})
+
+    users_with_flair = get_all_flairs(db_conn)
+    eligible_donors = are_users_eligible_donors(meb_conn, [u.musicbrainz_row_id for u in users_with_flair])
 
     result = {
         r.musicbrainz_id: r.flair
